@@ -14,12 +14,126 @@ body,
 }
 
 .app-shell {
+  position: relative;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
   padding: 14px;
-  background: rgba(255, 252, 232, 0.94);
-  border: 1px solid rgba(86, 67, 24, 0.2);
+  background: rgba(255, 253, 235, 0.94);
+  border: 1px solid rgba(50, 74, 65, 0.22);
   border-radius: 8px;
   box-shadow: 0 12px 28px rgba(31, 41, 55, 0.18);
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid rgba(50, 74, 65, 0.28);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.76);
+  color: #1f2937;
+  cursor: pointer;
+  font: inherit;
+}
+
+.sticker {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.sticker__header,
+.sticker__footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sticker__header {
+  justify-content: space-between;
+  -webkit-app-region: drag;
+}
+
+.sticker__header button,
+.sticker__footer button {
+  -webkit-app-region: no-drag;
+}
+
+.sticker__title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+
+.sticker__title strong,
+.sticker__title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sticker__title span {
+  color: #5d6b66;
+  font-size: 12px;
+}
+
+.icon-button {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+}
+
+.sticker__body {
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 2px;
+}
+
+.row-card {
+  border-top: 1px solid rgba(50, 74, 65, 0.18);
+  padding: 8px 0;
+}
+
+.row-card__line {
+  display: grid;
+  grid-template-columns: minmax(64px, 0.8fr) minmax(0, 1.6fr);
+  gap: 8px;
+  align-items: baseline;
+}
+
+.row-card__line span {
+  color: #5d6b66;
+  font-size: 12px;
+}
+
+.row-card__line strong {
+  overflow-wrap: anywhere;
+}
+
+.state-text {
+  margin: 24px 0;
+  text-align: center;
+  color: #5d6b66;
+}
+
+.state-text--error {
+  color: #b42318;
+}
+
+.settings-button {
+  min-height: 30px;
+  padding: 0 9px;
+}
+
+.settings-panel {
+  position: absolute;
+  inset: 10px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid rgba(50, 74, 65, 0.22);
+  border-radius: 8px;
 }

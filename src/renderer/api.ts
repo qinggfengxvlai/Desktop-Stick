@@ -1,0 +1,63 @@
+import { defaultSettings } from "../shared/settingsSchema";
+import type {
+  AppSettings,
+  ExcelFileConfig,
+  ExcelPreview,
+  IpcResult,
+  TodayPageData
+} from "../shared/types";
+
+interface DesktopStickerApi {
+  settings: {
+    get(): Promise<IpcResult<AppSettings>>;
+    save(settings: AppSettings): Promise<IpcResult<AppSettings>>;
+  };
+  excel: {
+    pickFiles(): Promise<IpcResult<string[]>>;
+    preview(filePath: string): Promise<IpcResult<ExcelPreview>>;
+    loadToday(config: ExcelFileConfig): Promise<IpcResult<TodayPageData>>;
+  };
+  pages: {
+    goNext(): Promise<IpcResult<null>>;
+    goPrevious(): Promise<IpcResult<null>>;
+  };
+  window: {
+    close(): Promise<IpcResult<null>>;
+    setAlwaysOnTop(enabled: boolean): Promise<IpcResult<boolean>>;
+  };
+}
+
+declare global {
+  interface Window {
+    desktopSticker?: DesktopStickerApi;
+  }
+}
+
+const browserFallback: DesktopStickerApi = {
+  settings: {
+    get: async () => ({ ok: true, data: defaultSettings }),
+    save: async (settings) => ({ ok: true, data: settings })
+  },
+  excel: {
+    pickFiles: async () => ({ ok: true, data: [] }),
+    preview: async () => ({ ok: true, data: { sheets: [] } }),
+    loadToday: async (config) => ({
+      ok: true,
+      data: {
+        configId: config.id,
+        title: config.name,
+        rows: []
+      }
+    })
+  },
+  pages: {
+    goNext: async () => ({ ok: true, data: null }),
+    goPrevious: async () => ({ ok: true, data: null })
+  },
+  window: {
+    close: async () => ({ ok: true, data: null }),
+    setAlwaysOnTop: async (enabled) => ({ ok: true, data: enabled })
+  }
+};
+
+export const desktopSticker = window.desktopSticker ?? browserFallback;
