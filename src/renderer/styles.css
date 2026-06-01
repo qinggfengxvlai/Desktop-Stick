@@ -1,0 +1,25 @@
+:root {
+  color: #1f2937;
+  background: transparent;
+  font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.app-shell {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  background: rgba(255, 252, 232, 0.94);
+  border: 1px solid rgba(86, 67, 24, 0.2);
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(31, 41, 55, 0.18);
+}
