@@ -156,6 +156,7 @@ button {
   overflow: auto;
 }
 
+.settings-window,
 .settings-file {
   display: grid;
   gap: 8px;
@@ -163,6 +164,7 @@ button {
   border-top: 1px solid rgba(50, 74, 65, 0.18);
 }
 
+.settings-window label,
 .settings-file label {
   display: grid;
   gap: 4px;
@@ -170,6 +172,7 @@ button {
   font-size: 12px;
 }
 
+.settings-window input,
 .settings-file input {
   box-sizing: border-box;
   width: 100%;
@@ -179,4 +182,13 @@ button {
   border-radius: 6px;
   color: #1f2937;
   font: inherit;
+}
+
+.settings-window input[type="checkbox"] {
+  width: 16px;
+}
+
+.check-row {
+  grid-template-columns: auto 1fr;
+  align-items: center;
 }

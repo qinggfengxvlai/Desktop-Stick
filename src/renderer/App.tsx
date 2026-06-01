@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { desktopSticker } from "./api";
 import { SettingsView } from "./features/settings/SettingsView";
 import { StickerView } from "./features/sticker/StickerView";
-import type { AppSettings, ExcelFileConfig, TodayPageData } from "../shared/types";
+import type {
+  AppSettings,
+  ExcelFileConfig,
+  StickerWindowSettings,
+  TodayPageData
+} from "../shared/types";
 
 export function App() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -133,6 +138,20 @@ export function App() {
     });
   }
 
+  function updateWindow(patch: Partial<StickerWindowSettings>) {
+    if (!settings) {
+      return;
+    }
+
+    setSettings({
+      ...settings,
+      window: {
+        ...settings.window,
+        ...patch
+      }
+    });
+  }
+
   async function saveSettings() {
     if (!settings) {
       return;
@@ -156,7 +175,7 @@ export function App() {
   }
 
   return (
-    <main className="app-shell">
+    <main className="app-shell" style={{ fontSize: settings?.window.fontSize }}>
       <StickerView
         page={page}
         pageIndex={pageIndex}
@@ -173,6 +192,7 @@ export function App() {
           onPickFiles={pickFiles}
           onRemoveFile={removeFile}
           onUpdateFile={updateFile}
+          onUpdateWindow={updateWindow}
           onSave={saveSettings}
           onClose={() => setShowSettings(false)}
         />

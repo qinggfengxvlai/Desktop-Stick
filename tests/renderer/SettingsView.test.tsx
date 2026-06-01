@@ -26,6 +26,7 @@ describe("SettingsView", () => {
         onPickFiles={vi.fn()}
         onRemoveFile={vi.fn()}
         onUpdateFile={updateFile}
+        onUpdateWindow={vi.fn()}
         onSave={vi.fn()}
         onClose={vi.fn()}
       />
@@ -48,6 +49,7 @@ describe("SettingsView", () => {
         onPickFiles={pickFiles}
         onRemoveFile={vi.fn()}
         onUpdateFile={vi.fn()}
+        onUpdateWindow={vi.fn()}
         onSave={save}
         onClose={close}
       />
@@ -60,5 +62,26 @@ describe("SettingsView", () => {
     expect(pickFiles).toHaveBeenCalledTimes(1);
     expect(save).toHaveBeenCalledTimes(1);
     expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it("edits window behavior settings", () => {
+    const updateWindow = vi.fn();
+    render(
+      <SettingsView
+        settings={defaultSettings}
+        onPickFiles={vi.fn()}
+        onRemoveFile={vi.fn()}
+        onUpdateFile={vi.fn()}
+        onUpdateWindow={updateWindow}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText("贴边隐藏"));
+    fireEvent.change(screen.getByLabelText("字体大小"), { target: { value: "18" } });
+
+    expect(updateWindow).toHaveBeenCalledWith({ enableEdgeAutoHide: false });
+    expect(updateWindow).toHaveBeenCalledWith({ fontSize: 18 });
   });
 });
