@@ -46,7 +46,8 @@ export function App() {
     });
   }, [loadPage]);
 
-  function changePage(direction: 1 | -1) {
+  const changePage = useCallback(
+    (direction: 1 | -1) => {
     if (!settings || settings.excelFiles.length === 0) {
       return;
     }
@@ -59,7 +60,24 @@ export function App() {
     setSettings(nextSettings);
     void desktopSticker.settings.save(nextSettings);
     void loadPage(nextSettings, nextIndex);
-  }
+    },
+    [loadPage, pageIndex, settings]
+  );
+
+  useEffect(() => {
+    const unsubscriptions = [
+      desktopSticker.menu.onSettings(() => setShowSettings(true)),
+      desktopSticker.menu.onReload(() => {
+        if (settings) {
+          void loadPage(settings, pageIndex);
+        }
+      }),
+      desktopSticker.menu.onPreviousPage(() => changePage(-1)),
+      desktopSticker.menu.onNextPage(() => changePage(1))
+    ];
+
+    return () => unsubscriptions.forEach((unsubscribe) => unsubscribe());
+  }, [changePage, loadPage, pageIndex, settings]);
 
   async function pickFiles() {
     if (!settings) {

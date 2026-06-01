@@ -7,6 +7,14 @@ import type {
   TodayPageData
 } from "../src/shared/types.js";
 
+type MenuChannel = "menu:settings" | "menu:reload" | "menu:previous-page" | "menu:next-page";
+
+function subscribe(channel: MenuChannel, callback: () => void): () => void {
+  const listener = () => callback();
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+}
+
 const api = {
   settings: {
     get: () => ipcRenderer.invoke("settings:get") as Promise<IpcResult<AppSettings>>,
@@ -23,6 +31,12 @@ const api = {
   pages: {
     goNext: () => ipcRenderer.invoke("pages:next") as Promise<IpcResult<null>>,
     goPrevious: () => ipcRenderer.invoke("pages:previous") as Promise<IpcResult<null>>
+  },
+  menu: {
+    onSettings: (callback: () => void) => subscribe("menu:settings", callback),
+    onReload: (callback: () => void) => subscribe("menu:reload", callback),
+    onPreviousPage: (callback: () => void) => subscribe("menu:previous-page", callback),
+    onNextPage: (callback: () => void) => subscribe("menu:next-page", callback)
   },
   window: {
     setAlwaysOnTop: (enabled: boolean) =>

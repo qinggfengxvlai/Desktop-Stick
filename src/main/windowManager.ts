@@ -1,4 +1,5 @@
 import { BrowserWindow, screen } from "electron";
+import { getEdgeHiddenBounds, getRevealedBounds } from "./edgeBounds.js";
 import type { AppSettings } from "../shared/types.js";
 
 export function createStickerWindow(settings: AppSettings, preloadPath: string): BrowserWindow {
@@ -24,29 +25,44 @@ export function createStickerWindow(settings: AppSettings, preloadPath: string):
   return win;
 }
 
-export function applyEdgeAutoHide(win: BrowserWindow): void {
+export function applyEdgeAutoHide(win: BrowserWindow): boolean {
   const bounds = win.getBounds();
   const display = screen.getDisplayMatching(bounds).workArea;
-  const threshold = 8;
+  const hiddenBounds = getEdgeHiddenBounds(bounds, display);
 
-  if (bounds.x <= display.x + threshold) {
-    win.setBounds({ ...bounds, x: display.x - bounds.width + 10 });
-  } else if (bounds.x + bounds.width >= display.x + display.width - threshold) {
-    win.setBounds({ ...bounds, x: display.x + display.width - 10 });
-  } else if (bounds.y <= display.y + threshold) {
-    win.setBounds({ ...bounds, y: display.y - bounds.height + 10 });
+  if (!hiddenBounds) {
+    return false;
   }
+
+  win.setBounds(hiddenBounds);
+  return true;
 }
 
 export function revealFromEdge(win: BrowserWindow): void {
   const bounds = win.getBounds();
   const display = screen.getDisplayMatching(bounds).workArea;
+  const revealedBounds = getRevealedBounds(bounds, display);
 
-  if (bounds.x < display.x) {
-    win.setBounds({ ...bounds, x: display.x });
-  } else if (bounds.x > display.x + display.width - 20) {
-    win.setBounds({ ...bounds, x: display.x + display.width - bounds.width });
-  } else if (bounds.y < display.y) {
-    win.setBounds({ ...bounds, y: display.y });
+  if (
+    revealedBounds.x !== bounds.x ||
+    revealedBounds.y !== bounds.y ||
+    revealedBounds.width !== bounds.width ||
+    revealedBounds.height !== bounds.height
+  ) {
+    win.setBounds(revealedBounds);
+  }
+}
+
+export function revealIfCursorTouchesHiddenStrip(win: BrowserWindow): void {
+  const cursor = screen.getCursorScreenPoint();
+  const bounds = win.getBounds();
+  const insideWindowBounds =
+    cursor.x >= bounds.x &&
+    cursor.x <= bounds.x + bounds.width &&
+    cursor.y >= bounds.y &&
+    cursor.y <= bounds.y + bounds.height;
+
+  if (insideWindowBounds) {
+    revealFromEdge(win);
   }
 }

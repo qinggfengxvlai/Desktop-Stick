@@ -21,6 +21,12 @@ interface DesktopStickerApi {
     goNext(): Promise<IpcResult<null>>;
     goPrevious(): Promise<IpcResult<null>>;
   };
+  menu: {
+    onSettings(callback: () => void): () => void;
+    onReload(callback: () => void): () => void;
+    onPreviousPage(callback: () => void): () => void;
+    onNextPage(callback: () => void): () => void;
+  };
   window: {
     close(): Promise<IpcResult<null>>;
     setAlwaysOnTop(enabled: boolean): Promise<IpcResult<boolean>>;
@@ -53,6 +59,12 @@ const browserFallback: DesktopStickerApi = {
   pages: {
     goNext: async () => ({ ok: true, data: null }),
     goPrevious: async () => ({ ok: true, data: null })
+  },
+  menu: {
+    onSettings: () => () => undefined,
+    onReload: () => () => undefined,
+    onPreviousPage: () => () => undefined,
+    onNextPage: () => () => undefined
   },
   window: {
     close: async () => ({ ok: true, data: null }),
