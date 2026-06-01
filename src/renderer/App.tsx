@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { desktopSticker } from "./api";
+import { SettingsView } from "./features/settings/SettingsView";
 import { StickerView } from "./features/sticker/StickerView";
-import type { AppSettings, TodayPageData } from "../shared/types";
+import type { AppSettings, ExcelFileConfig, TodayPageData } from "../shared/types";
 
 export function App() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -60,6 +61,82 @@ export function App() {
     void loadPage(nextSettings, nextIndex);
   }
 
+  async function pickFiles() {
+    if (!settings) {
+      return;
+    }
+
+    const result = await desktopSticker.excel.pickFiles();
+    if (!result.ok) {
+      setError(result.error.message);
+      return;
+    }
+
+    const nextFiles: ExcelFileConfig[] = result.data.map((path) => {
+      const name = path.split(/[\\/]/).pop() ?? path;
+      return {
+        id: crypto.randomUUID(),
+        path,
+        name,
+        sheetName: "Sheet1",
+        dateColumn: "日期",
+        displayColumns: ["事项"],
+        dateFormat: "auto",
+        emptyBehavior: "show-empty-message"
+      };
+    });
+
+    setSettings({ ...settings, excelFiles: [...settings.excelFiles, ...nextFiles] });
+  }
+
+  function removeFile(id: string) {
+    if (!settings) {
+      return;
+    }
+
+    setSettings({
+      ...settings,
+      currentPageIndex: 0,
+      excelFiles: settings.excelFiles.filter((file) => file.id !== id)
+    });
+    setPageIndex(0);
+  }
+
+  function updateFile(id: string, patch: Partial<ExcelFileConfig>) {
+    if (!settings) {
+      return;
+    }
+
+    setSettings({
+      ...settings,
+      excelFiles: settings.excelFiles.map((file) =>
+        file.id === id ? { ...file, ...patch } : file
+      )
+    });
+  }
+
+  async function saveSettings() {
+    if (!settings) {
+      return;
+    }
+
+    const normalizedIndex =
+      settings.excelFiles.length === 0
+        ? 0
+        : Math.min(settings.currentPageIndex, settings.excelFiles.length - 1);
+    const nextSettings = { ...settings, currentPageIndex: normalizedIndex };
+    const result = await desktopSticker.settings.save(nextSettings);
+
+    if (result.ok) {
+      setSettings(result.data);
+      setShowSettings(false);
+      setPageIndex(result.data.currentPageIndex);
+      await loadPage(result.data, result.data.currentPageIndex);
+    } else {
+      setError(result.error.message);
+    }
+  }
+
   return (
     <main className="app-shell">
       <StickerView
@@ -72,7 +149,16 @@ export function App() {
         onNext={() => changePage(1)}
         onOpenSettings={() => setShowSettings(true)}
       />
-      {showSettings && <div className="settings-panel">设置面板正在准备</div>}
+      {showSettings && settings && (
+        <SettingsView
+          settings={settings}
+          onPickFiles={pickFiles}
+          onRemoveFile={removeFile}
+          onUpdateFile={updateFile}
+          onSave={saveSettings}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
     </main>
   );
 }

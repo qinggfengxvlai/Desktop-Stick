@@ -129,11 +129,54 @@ button {
   padding: 0 9px;
 }
 
-.settings-panel {
+.settings-view {
   position: absolute;
   inset: 10px;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 10px;
+  min-height: 0;
   padding: 12px;
   background: rgba(255, 255, 255, 0.98);
   border: 1px solid rgba(50, 74, 65, 0.22);
   border-radius: 8px;
+}
+
+.settings-view__header,
+.settings-view__toolbar,
+.settings-file__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings-list {
+  min-height: 0;
+  overflow: auto;
+}
+
+.settings-file {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(50, 74, 65, 0.18);
+}
+
+.settings-file label {
+  display: grid;
+  gap: 4px;
+  color: #5d6b66;
+  font-size: 12px;
+}
+
+.settings-file input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(50, 74, 65, 0.24);
+  border-radius: 6px;
+  color: #1f2937;
+  font: inherit;
 }
