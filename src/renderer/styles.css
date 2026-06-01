@@ -153,7 +153,8 @@ button {
 
 .settings-list {
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .settings-window,
@@ -176,6 +177,7 @@ button {
 .settings-file input {
   box-sizing: border-box;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
   padding: 6px 8px;
   border: 1px solid rgba(50, 74, 65, 0.24);
