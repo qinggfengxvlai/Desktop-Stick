@@ -72,4 +72,5 @@ const browserFallback: DesktopStickerApi = {
   }
 };
 
+export const hasNativeDesktopApi = Boolean(window.desktopSticker);
 export const desktopSticker = window.desktopSticker ?? browserFallback;

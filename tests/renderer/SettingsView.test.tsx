@@ -64,6 +64,38 @@ describe("SettingsView", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  it("opens browser file input when native file picker is unavailable", () => {
+    const pickFiles = vi.fn();
+    const pickBrowserFiles = vi.fn();
+    render(
+      <SettingsView
+        settings={defaultSettings}
+        onPickFiles={pickFiles}
+        onPickBrowserFiles={pickBrowserFiles}
+        onRemoveFile={vi.fn()}
+        onUpdateFile={vi.fn()}
+        onUpdateWindow={vi.fn()}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+        useNativeFilePicker={false}
+      />
+    );
+
+    const input = screen.getByLabelText("选择 Excel 文件") as HTMLInputElement;
+    const clickSpy = vi.spyOn(input, "click").mockImplementation(() => undefined);
+
+    fireEvent.click(screen.getByText("添加 Excel"));
+    fireEvent.change(input, {
+      target: {
+        files: [new File(["demo"], "schedule.xlsx")]
+      }
+    });
+
+    expect(pickFiles).not.toHaveBeenCalled();
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(pickBrowserFiles).toHaveBeenCalledWith(["schedule.xlsx"]);
+  });
+
   it("edits window behavior settings", () => {
     const updateWindow = vi.fn();
     render(

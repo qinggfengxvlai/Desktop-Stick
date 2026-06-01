@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { FilePlus, Save, X } from "lucide-react";
 import type {
   AppSettings,
@@ -8,22 +9,44 @@ import type {
 interface SettingsViewProps {
   settings: AppSettings;
   onPickFiles(): void;
+  onPickBrowserFiles?(fileNames: string[]): void;
   onRemoveFile(id: string): void;
   onUpdateFile(id: string, patch: Partial<ExcelFileConfig>): void;
   onUpdateWindow(patch: Partial<StickerWindowSettings>): void;
   onSave(): void;
   onClose(): void;
+  useNativeFilePicker?: boolean;
 }
 
 export function SettingsView({
   settings,
   onPickFiles,
+  onPickBrowserFiles,
   onRemoveFile,
   onUpdateFile,
   onUpdateWindow,
   onSave,
-  onClose
+  onClose,
+  useNativeFilePicker = true
 }: SettingsViewProps) {
+  const browserFileInputRef = useRef<HTMLInputElement>(null);
+
+  function openExcelPicker() {
+    if (useNativeFilePicker) {
+      onPickFiles();
+      return;
+    }
+
+    browserFileInputRef.current?.click();
+  }
+
+  function pickBrowserFiles(files: FileList | null) {
+    const fileNames = Array.from(files ?? []).map((file) => file.name);
+    if (fileNames.length > 0) {
+      onPickBrowserFiles?.(fileNames);
+    }
+  }
+
   return (
     <section className="settings-view" aria-label="设置">
       <header className="settings-view__header">
@@ -34,10 +57,19 @@ export function SettingsView({
       </header>
 
       <div className="settings-view__toolbar">
-        <button onClick={onPickFiles}>
+        <button onClick={openExcelPicker}>
           <FilePlus size={16} aria-hidden="true" />
           <span>添加 Excel</span>
         </button>
+        <input
+          ref={browserFileInputRef}
+          aria-label="选择 Excel 文件"
+          className="visually-hidden"
+          type="file"
+          accept=".xlsx,.xls"
+          multiple
+          onChange={(event) => pickBrowserFiles(event.currentTarget.files)}
+        />
         <button onClick={onSave}>
           <Save size={16} aria-hidden="true" />
           <span>保存</span>

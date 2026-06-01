@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { desktopSticker } from "./api";
+import { desktopSticker, hasNativeDesktopApi } from "./api";
 import { SettingsView } from "./features/settings/SettingsView";
 import { StickerView } from "./features/sticker/StickerView";
 import type {
@@ -95,21 +95,20 @@ export function App() {
       return;
     }
 
-    const nextFiles: ExcelFileConfig[] = result.data.map((path) => {
-      const name = path.split(/[\\/]/).pop() ?? path;
-      return {
-        id: crypto.randomUUID(),
-        path,
-        name,
-        sheetName: "Sheet1",
-        dateColumn: "日期",
-        displayColumns: ["事项"],
-        dateFormat: "auto",
-        emptyBehavior: "show-empty-message"
-      };
-    });
+    const nextFiles = result.data.map(createExcelConfig);
 
     setSettings({ ...settings, excelFiles: [...settings.excelFiles, ...nextFiles] });
+  }
+
+  function pickBrowserFiles(fileNames: string[]) {
+    if (!settings) {
+      return;
+    }
+
+    setSettings({
+      ...settings,
+      excelFiles: [...settings.excelFiles, ...fileNames.map(createExcelConfig)]
+    });
   }
 
   function removeFile(id: string) {
@@ -190,13 +189,29 @@ export function App() {
         <SettingsView
           settings={settings}
           onPickFiles={pickFiles}
+          onPickBrowserFiles={pickBrowserFiles}
           onRemoveFile={removeFile}
           onUpdateFile={updateFile}
           onUpdateWindow={updateWindow}
           onSave={saveSettings}
           onClose={() => setShowSettings(false)}
+          useNativeFilePicker={hasNativeDesktopApi}
         />
       )}
     </main>
   );
+}
+
+function createExcelConfig(path: string): ExcelFileConfig {
+  const name = path.split(/[\\/]/).pop() ?? path;
+  return {
+    id: crypto.randomUUID(),
+    path,
+    name,
+    sheetName: "Sheet1",
+    dateColumn: "日期",
+    displayColumns: ["事项"],
+    dateFormat: "auto",
+    emptyBehavior: "show-empty-message"
+  };
 }
