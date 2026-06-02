@@ -27,6 +27,7 @@ const appSettingsSchema = z.object({
   currentPageIndex: z.number().int().min(0),
   refreshIntervalMinutes: z.number().int().min(1).max(1440),
   theme: z.union([z.literal("paper"), z.literal("light"), z.literal("dark")]),
+  autoLaunch: z.boolean(),
   window: windowSchema,
   excelFiles: z.array(excelFileConfigSchema)
 });
@@ -35,6 +36,7 @@ export const defaultSettings: AppSettings = {
   currentPageIndex: 0,
   refreshIntervalMinutes: 5,
   theme: "paper",
+  autoLaunch: false,
   window: {
     x: 80,
     y: 80,

@@ -37,6 +37,24 @@ export function todayLocalDate(): string {
   return formatLocalDate(new Date());
 }
 
+export function weekdayLabelForLocalDate(localDate: string): string | null {
+  const parts = localDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!parts) {
+    return null;
+  }
+
+  const date = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+  if (
+    date.getFullYear() !== Number(parts[1]) ||
+    date.getMonth() !== Number(parts[2]) - 1 ||
+    date.getDate() !== Number(parts[3])
+  ) {
+    return null;
+  }
+
+  return ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][date.getDay()];
+}
+
 function fromParts(year: string, month: string, day: string): string | null {
   const date = new Date(Number(year), Number(month) - 1, Number(day));
   if (

@@ -25,6 +25,7 @@ describe("SettingsView", () => {
         }}
         onPickFiles={vi.fn()}
         onRemoveFile={vi.fn()}
+        onUpdateSettings={vi.fn()}
         onUpdateFile={updateFile}
         onUpdateWindow={vi.fn()}
         onSave={vi.fn()}
@@ -48,6 +49,7 @@ describe("SettingsView", () => {
         settings={defaultSettings}
         onPickFiles={pickFiles}
         onRemoveFile={vi.fn()}
+        onUpdateSettings={vi.fn()}
         onUpdateFile={vi.fn()}
         onUpdateWindow={vi.fn()}
         onSave={save}
@@ -55,7 +57,7 @@ describe("SettingsView", () => {
       />
     );
 
-    fireEvent.click(screen.getByText("添加 Excel"));
+    fireEvent.click(screen.getByText("添加 Excel/CSV"));
     fireEvent.click(screen.getByText("保存"));
     fireEvent.click(screen.getByLabelText("关闭"));
 
@@ -73,6 +75,7 @@ describe("SettingsView", () => {
         onPickFiles={pickFiles}
         onPickBrowserFiles={pickBrowserFiles}
         onRemoveFile={vi.fn()}
+        onUpdateSettings={vi.fn()}
         onUpdateFile={vi.fn()}
         onUpdateWindow={vi.fn()}
         onSave={vi.fn()}
@@ -84,7 +87,9 @@ describe("SettingsView", () => {
     const input = screen.getByLabelText("选择 Excel 文件") as HTMLInputElement;
     const clickSpy = vi.spyOn(input, "click").mockImplementation(() => undefined);
 
-    fireEvent.click(screen.getByText("添加 Excel"));
+    expect(input.accept).toContain(".csv");
+
+    fireEvent.click(screen.getByText("添加 Excel/CSV"));
     fireEvent.change(input, {
       target: {
         files: [new File(["demo"], "schedule.xlsx")]
@@ -98,11 +103,13 @@ describe("SettingsView", () => {
 
   it("edits window behavior settings", () => {
     const updateWindow = vi.fn();
+    const updateSettings = vi.fn();
     render(
       <SettingsView
         settings={defaultSettings}
         onPickFiles={vi.fn()}
         onRemoveFile={vi.fn()}
+        onUpdateSettings={updateSettings}
         onUpdateFile={vi.fn()}
         onUpdateWindow={updateWindow}
         onSave={vi.fn()}
@@ -110,9 +117,11 @@ describe("SettingsView", () => {
       />
     );
 
+    fireEvent.click(screen.getByLabelText("开机自动启动"));
     fireEvent.click(screen.getByLabelText("贴边隐藏"));
     fireEvent.change(screen.getByLabelText("字体大小"), { target: { value: "18" } });
 
+    expect(updateSettings).toHaveBeenCalledWith({ autoLaunch: true });
     expect(updateWindow).toHaveBeenCalledWith({ enableEdgeAutoHide: false });
     expect(updateWindow).toHaveBeenCalledWith({ fontSize: 18 });
   });

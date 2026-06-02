@@ -16,6 +16,13 @@ function writeWorkbook(rows: Array<Record<string, string | number>>) {
   return filePath;
 }
 
+function writeCsv(content: string) {
+  const dir = mkdtempSync(join(tmpdir(), "desktop-sticker-"));
+  const filePath = join(dir, "schedule.csv");
+  writeFileSync(filePath, content, "utf8");
+  return filePath;
+}
+
 function config(path: string): ExcelFileConfig {
   return {
     id: "schedule",
@@ -57,12 +64,105 @@ describe("excelService", () => {
     }
   });
 
-  it("returns an error when the date column is missing", () => {
-    const path = writeWorkbook([{ Day: "2026-06-01", 事项: "晨会" }]);
+  it("previews csv columns", () => {
+    const path = writeCsv("Date,Task,Owner\n2026-06-01,Standup,Lee\n");
+    const result = previewExcel(path);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.sheets[0]).toEqual({
+        name: "Sheet1",
+        columns: ["Date", "Task", "Owner"]
+      });
+    }
+  });
+
+  it("loads csv rows matching today", () => {
+    const path = writeCsv(
+      "Date,Task,Owner\n2026-06-01,Standup,Lee\n2026-06-02,Demo,Wang\n"
+    );
+
+    const result = loadTodayRows(
+      {
+        ...config(path),
+        dateColumn: "Date",
+        displayColumns: ["Task", "Owner"]
+      },
+      "2026-06-01"
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.rows).toHaveLength(1);
+      expect(result.data.rows[0].values).toEqual({ Task: "Standup", Owner: "Lee" });
+    }
+  });
+
+  it("derives weekday display values from the matched date", () => {
+    const path = writeWorkbook([{ 日期: "2026-06-02", 星期: "周三", 事项: "休息" }]);
+
+    const result = loadTodayRows(
+      {
+        ...config(path),
+        displayColumns: ["日期", "星期", "事项"]
+      },
+      "2026-06-02"
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.rows[0].values).toEqual({
+        日期: "2026-06-02",
+        星期: "周二",
+        事项: "休息"
+      });
+    }
+  });
+
+  it("auto-detects the date and display columns when defaults do not match", () => {
+    const path = writeWorkbook([
+      {
+        Day: "2026-06-01",
+        Task: "Standup",
+        Owner: "Lee",
+        Priority: "High",
+        Place: "Room A",
+        Status: "Open",
+        Note: "Bring laptop",
+        Tag: "Work"
+      },
+      { Day: "2026-06-02", Task: "Demo", Owner: "Wang" }
+    ]);
+
     const result = loadTodayRows(config(path), "2026-06-01");
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe("DATE_COLUMN_NOT_FOUND");
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.rows).toHaveLength(1);
+      expect(result.data.rows[0].values).toEqual({
+        Task: "Standup",
+        Owner: "Lee",
+        Priority: "High",
+        Place: "Room A",
+        Status: "Open",
+        Note: "Bring laptop",
+        Tag: "Work"
+      });
+    }
+  });
+
+  it("loads all rows when no date-like column exists", () => {
+    const path = writeWorkbook([
+      { Name: "Lee", Task: "Standup" },
+      { Name: "Wang", Task: "Demo" }
+    ]);
+    const result = loadTodayRows(config(path), "2026-06-01");
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.rows).toHaveLength(2);
+      expect(result.data.rows[0]).toMatchObject({
+        date: "2026-06-01",
+        values: { Name: "Lee", Task: "Standup" }
+      });
+      expect(result.data.rows[1].values).toEqual({ Name: "Wang", Task: "Demo" });
     }
   });
 });

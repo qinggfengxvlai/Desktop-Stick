@@ -4,6 +4,7 @@ import { defaultSettings, parseSettings } from "../../src/shared/settingsSchema"
 describe("settings schema", () => {
   it("returns defaults for missing settings", () => {
     const parsed = parseSettings({});
+    expect(parsed.autoLaunch).toBe(false);
     expect(parsed.window.alwaysOnTop).toBe(true);
     expect(parsed.window.enableEdgeAutoHide).toBe(true);
     expect(parsed.excelFiles).toEqual([]);

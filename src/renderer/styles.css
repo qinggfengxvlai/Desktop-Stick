@@ -54,12 +54,6 @@ button {
 
 .sticker__header {
   justify-content: space-between;
-  -webkit-app-region: drag;
-}
-
-.sticker__header button,
-.sticker__footer button {
-  -webkit-app-region: no-drag;
 }
 
 .sticker__title {

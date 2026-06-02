@@ -7,10 +7,16 @@ import type {
   TodayPageData
 } from "../shared/types";
 
+interface DragPoint {
+  x: number;
+  y: number;
+}
+
 interface DesktopStickerApi {
   settings: {
     get(): Promise<IpcResult<AppSettings>>;
     save(settings: AppSettings): Promise<IpcResult<AppSettings>>;
+    savePageIndex(currentPageIndex: number): Promise<IpcResult<AppSettings>>;
   };
   excel: {
     pickFiles(): Promise<IpcResult<string[]>>;
@@ -30,6 +36,9 @@ interface DesktopStickerApi {
   window: {
     close(): Promise<IpcResult<null>>;
     setAlwaysOnTop(enabled: boolean): Promise<IpcResult<boolean>>;
+    dragStart(point: DragPoint): Promise<IpcResult<null>>;
+    dragMove(point: DragPoint): Promise<IpcResult<null>>;
+    dragEnd(): Promise<IpcResult<null>>;
   };
 }
 
@@ -42,7 +51,11 @@ declare global {
 const browserFallback: DesktopStickerApi = {
   settings: {
     get: async () => ({ ok: true, data: defaultSettings }),
-    save: async (settings) => ({ ok: true, data: settings })
+    save: async (settings) => ({ ok: true, data: settings }),
+    savePageIndex: async (currentPageIndex) => ({
+      ok: true,
+      data: { ...defaultSettings, currentPageIndex }
+    })
   },
   excel: {
     pickFiles: async () => ({ ok: true, data: [] }),
@@ -68,7 +81,10 @@ const browserFallback: DesktopStickerApi = {
   },
   window: {
     close: async () => ({ ok: true, data: null }),
-    setAlwaysOnTop: async (enabled) => ({ ok: true, data: enabled })
+    setAlwaysOnTop: async (enabled) => ({ ok: true, data: enabled }),
+    dragStart: async () => ({ ok: true, data: null }),
+    dragMove: async () => ({ ok: true, data: null }),
+    dragEnd: async () => ({ ok: true, data: null })
   }
 };
 

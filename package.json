@@ -53,6 +53,15 @@
     ],
     "directories": {
       "output": "release"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "桌面贴纸",
+      "artifactName": "桌面贴纸 安装包 ${version}.${ext}",
+      "include": "build/installer.nsh"
     }
   }
 }

@@ -1,11 +1,11 @@
-import { contextBridge, ipcRenderer } from "electron";
-import type {
-  AppSettings,
-  ExcelFileConfig,
-  ExcelPreview,
-  IpcResult,
-  TodayPageData
-} from "../src/shared/types.js";
+type AppSettings = import("../src/shared/types.js").AppSettings;
+type ExcelFileConfig = import("../src/shared/types.js").ExcelFileConfig;
+type ExcelPreview = import("../src/shared/types.js").ExcelPreview;
+type IpcResult<T> = import("../src/shared/types.js").IpcResult<T>;
+type TodayPageData = import("../src/shared/types.js").TodayPageData;
+type DragPoint = { x: number; y: number };
+
+const { contextBridge, ipcRenderer } = require("electron") as typeof import("electron");
 
 type MenuChannel = "menu:settings" | "menu:reload" | "menu:previous-page" | "menu:next-page";
 
@@ -19,7 +19,11 @@ const api = {
   settings: {
     get: () => ipcRenderer.invoke("settings:get") as Promise<IpcResult<AppSettings>>,
     save: (settings: AppSettings) =>
-      ipcRenderer.invoke("settings:save", settings) as Promise<IpcResult<AppSettings>>
+      ipcRenderer.invoke("settings:save", settings) as Promise<IpcResult<AppSettings>>,
+    savePageIndex: (currentPageIndex: number) =>
+      ipcRenderer.invoke("settings:save-page-index", currentPageIndex) as Promise<
+        IpcResult<AppSettings>
+      >
   },
   excel: {
     pickFiles: () => ipcRenderer.invoke("excel:pick-files") as Promise<IpcResult<string[]>>,
@@ -41,6 +45,11 @@ const api = {
   window: {
     setAlwaysOnTop: (enabled: boolean) =>
       ipcRenderer.invoke("window:set-always-on-top", enabled) as Promise<IpcResult<boolean>>,
+    dragStart: (point: DragPoint) =>
+      ipcRenderer.invoke("window:drag-start", point) as Promise<IpcResult<null>>,
+    dragMove: (point: DragPoint) =>
+      ipcRenderer.invoke("window:drag-move", point) as Promise<IpcResult<null>>,
+    dragEnd: () => ipcRenderer.invoke("window:drag-end") as Promise<IpcResult<null>>,
     close: () => ipcRenderer.invoke("window:close") as Promise<IpcResult<null>>
   }
 };

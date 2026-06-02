@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import * as XLSX from "xlsx";
-import { normalizeToLocalDate } from "./date.js";
+import { normalizeToLocalDate, weekdayLabelForLocalDate } from "./date.js";
 import type {
   AppErrorCode,
   ExcelFileConfig,
@@ -46,12 +46,12 @@ export function loadTodayRows(
     }
 
     const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
-    if (rows.length > 0 && !(config.dateColumn in rows[0])) {
-      return failure("DATE_COLUMN_NOT_FOUND", "找不到日期列");
-    }
+    const columns = readColumns(sheet);
+    const dateColumn = resolveDateColumn(config.dateColumn, columns, rows);
+    const displayColumns = resolveDisplayColumns(config.displayColumns, columns, dateColumn);
 
     const matchedRows = rows.flatMap((row, index) => {
-      const date = normalizeToLocalDate(row[config.dateColumn]);
+      const date = dateColumn ? normalizeToLocalDate(row[dateColumn]) : today;
       if (date !== today) {
         return [];
       }
@@ -61,7 +61,10 @@ export function loadTodayRows(
           rowIndex: index + 2,
           date,
           values: Object.fromEntries(
-            config.displayColumns.map((column) => [column, stringifyCell(row[column])])
+            displayColumns.map((column) => [
+              column,
+              stringifyDisplayCell(column, row[column], dateColumn, date)
+            ])
           )
         }
       ];
@@ -96,6 +99,69 @@ function stringifyCell(value: unknown): string {
     return "";
   }
   return String(value);
+}
+
+function stringifyDisplayCell(
+  column: string,
+  value: unknown,
+  dateColumn: string | null,
+  rowDate: string
+): string {
+  if (dateColumn && column === dateColumn) {
+    return rowDate;
+  }
+
+  if (isWeekdayColumnName(column)) {
+    return weekdayLabelForLocalDate(rowDate) ?? stringifyCell(value);
+  }
+
+  return stringifyCell(value);
+}
+
+function resolveDateColumn(
+  configuredColumn: string,
+  columns: string[],
+  rows: Array<Record<string, unknown>>
+): string | null {
+  if (columns.includes(configuredColumn)) {
+    return configuredColumn;
+  }
+
+  const namedColumn = columns.find((column) => isLikelyDateColumnName(column));
+  if (namedColumn) {
+    return namedColumn;
+  }
+
+  return (
+    columns
+      .map((column) => ({
+        column,
+        matches: rows.filter((row) => normalizeToLocalDate(row[column]) !== null).length
+      }))
+      .filter((candidate) => candidate.matches > 0)
+      .sort((left, right) => right.matches - left.matches)[0]?.column ?? null
+  );
+}
+
+function resolveDisplayColumns(
+  configuredColumns: string[],
+  columns: string[],
+  dateColumn: string | null
+): string[] {
+  const configured = configuredColumns.filter((column) => columns.includes(column));
+  if (configured.length > 0) {
+    return configured;
+  }
+
+  return columns.filter((column) => column !== dateColumn);
+}
+
+function isLikelyDateColumnName(column: string): boolean {
+  return /^(日期|时间|日程日期|date|day|time)$/i.test(column.trim());
+}
+
+function isWeekdayColumnName(column: string): boolean {
+  return /^(星期|周几|weekday|day of week)$/i.test(column.trim());
 }
 
 function failure<T>(code: AppErrorCode, message: string): IpcResult<T> {

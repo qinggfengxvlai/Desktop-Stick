@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeToLocalDate } from "../../src/shared/date";
+import { normalizeToLocalDate, weekdayLabelForLocalDate } from "../../src/shared/date";
 
 describe("normalizeToLocalDate", () => {
   it("normalizes ISO date text", () => {
@@ -20,5 +20,12 @@ describe("normalizeToLocalDate", () => {
 
   it("returns null for unknown values", () => {
     expect(normalizeToLocalDate("not a date")).toBeNull();
+  });
+});
+
+describe("weekdayLabelForLocalDate", () => {
+  it("formats weekday labels from local dates", () => {
+    expect(weekdayLabelForLocalDate("2026-06-02")).toBe("周二");
+    expect(weekdayLabelForLocalDate("2026-06-03")).toBe("周三");
   });
 });

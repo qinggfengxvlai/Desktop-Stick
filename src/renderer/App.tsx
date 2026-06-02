@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { desktopSticker, hasNativeDesktopApi } from "./api";
 import { SettingsView } from "./features/settings/SettingsView";
 import { StickerView } from "./features/sticker/StickerView";
@@ -16,6 +16,7 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const activeDragPointerId = useRef<number | null>(null);
 
   const loadPage = useCallback(async (nextSettings: AppSettings, nextIndex: number) => {
     setLoading(true);
@@ -63,7 +64,13 @@ export function App() {
 
     setPageIndex(nextIndex);
     setSettings(nextSettings);
-    void desktopSticker.settings.save(nextSettings);
+    void desktopSticker.settings.savePageIndex(nextIndex).then((result) => {
+      if (result.ok) {
+        setSettings(result.data);
+      } else {
+        setError(result.error.message);
+      }
+    });
     void loadPage(nextSettings, nextIndex);
     },
     [loadPage, pageIndex, settings]
@@ -73,9 +80,20 @@ export function App() {
     const unsubscriptions = [
       desktopSticker.menu.onSettings(() => setShowSettings(true)),
       desktopSticker.menu.onReload(() => {
-        if (settings) {
-          void loadPage(settings, pageIndex);
-        }
+        void desktopSticker.settings.get().then((result) => {
+          if (!result.ok) {
+            setError(result.error.message);
+            return;
+          }
+
+          const nextIndex =
+            result.data.excelFiles.length === 0
+              ? 0
+              : Math.min(pageIndex, result.data.excelFiles.length - 1);
+          setSettings(result.data);
+          setPageIndex(nextIndex);
+          void loadPage(result.data, nextIndex);
+        });
       }),
       desktopSticker.menu.onPreviousPage(() => changePage(-1)),
       desktopSticker.menu.onNextPage(() => changePage(1))
@@ -137,6 +155,17 @@ export function App() {
     });
   }
 
+  function updateSettings(patch: Partial<AppSettings>) {
+    if (!settings) {
+      return;
+    }
+
+    setSettings({
+      ...settings,
+      ...patch
+    });
+  }
+
   function updateWindow(patch: Partial<StickerWindowSettings>) {
     if (!settings) {
       return;
@@ -173,8 +202,48 @@ export function App() {
     }
   }
 
+  function startWindowDrag(event: PointerEvent<HTMLElement>) {
+    if (event.button !== 0 || isInteractiveDragTarget(event.target)) {
+      return;
+    }
+
+    activeDragPointerId.current = event.pointerId;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+    void desktopSticker.window.dragStart({ x: event.screenX, y: event.screenY });
+  }
+
+  function moveWindowDrag(event: PointerEvent<HTMLElement>) {
+    if (activeDragPointerId.current !== event.pointerId) {
+      return;
+    }
+
+    event.preventDefault();
+    void desktopSticker.window.dragMove({ x: event.screenX, y: event.screenY });
+  }
+
+  function endWindowDrag(event: PointerEvent<HTMLElement>) {
+    if (activeDragPointerId.current !== event.pointerId) {
+      return;
+    }
+
+    activeDragPointerId.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    void desktopSticker.window.dragEnd();
+  }
+
   return (
-    <main className="app-shell" style={{ fontSize: settings?.window.fontSize }}>
+    <main
+      className="app-shell"
+      style={{ fontSize: settings?.window.fontSize }}
+      onPointerDown={startWindowDrag}
+      onPointerMove={moveWindowDrag}
+      onPointerUp={endWindowDrag}
+      onPointerCancel={endWindowDrag}
+      onLostPointerCapture={endWindowDrag}
+    >
       <StickerView
         page={page}
         pageIndex={pageIndex}
@@ -191,6 +260,7 @@ export function App() {
           onPickFiles={pickFiles}
           onPickBrowserFiles={pickBrowserFiles}
           onRemoveFile={removeFile}
+          onUpdateSettings={updateSettings}
           onUpdateFile={updateFile}
           onUpdateWindow={updateWindow}
           onSave={saveSettings}
@@ -199,6 +269,13 @@ export function App() {
         />
       )}
     </main>
+  );
+}
+
+function isInteractiveDragTarget(target: EventTarget): boolean {
+  return (
+    target instanceof Element &&
+    Boolean(target.closest("button,input,textarea,select,label,.settings-list"))
   );
 }
 

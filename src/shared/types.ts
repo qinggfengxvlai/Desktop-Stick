@@ -40,6 +40,7 @@ export interface AppSettings {
   currentPageIndex: number;
   refreshIntervalMinutes: number;
   theme: "paper" | "light" | "dark";
+  autoLaunch: boolean;
   window: StickerWindowSettings;
   excelFiles: ExcelFileConfig[];
 }

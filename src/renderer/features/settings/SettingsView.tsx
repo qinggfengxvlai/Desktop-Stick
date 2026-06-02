@@ -11,6 +11,7 @@ interface SettingsViewProps {
   onPickFiles(): void;
   onPickBrowserFiles?(fileNames: string[]): void;
   onRemoveFile(id: string): void;
+  onUpdateSettings(patch: Partial<AppSettings>): void;
   onUpdateFile(id: string, patch: Partial<ExcelFileConfig>): void;
   onUpdateWindow(patch: Partial<StickerWindowSettings>): void;
   onSave(): void;
@@ -23,6 +24,7 @@ export function SettingsView({
   onPickFiles,
   onPickBrowserFiles,
   onRemoveFile,
+  onUpdateSettings,
   onUpdateFile,
   onUpdateWindow,
   onSave,
@@ -59,14 +61,14 @@ export function SettingsView({
       <div className="settings-view__toolbar">
         <button onClick={openExcelPicker}>
           <FilePlus size={16} aria-hidden="true" />
-          <span>添加 Excel</span>
+          <span>添加 Excel/CSV</span>
         </button>
         <input
           ref={browserFileInputRef}
           aria-label="选择 Excel 文件"
           className="visually-hidden"
           type="file"
-          accept=".xlsx,.xls"
+          accept=".xlsx,.xls,.csv"
           multiple
           onChange={(event) => pickBrowserFiles(event.currentTarget.files)}
         />
@@ -79,6 +81,15 @@ export function SettingsView({
       <div className="settings-list">
         <section className="settings-window" aria-label="窗口设置">
           <strong>窗口</strong>
+          <label className="check-row">
+            <input
+              aria-label="开机自动启动"
+              type="checkbox"
+              checked={settings.autoLaunch}
+              onChange={(event) => onUpdateSettings({ autoLaunch: event.target.checked })}
+            />
+            <span>开机自动启动</span>
+          </label>
           <label className="check-row">
             <input
               aria-label="始终置顶"
